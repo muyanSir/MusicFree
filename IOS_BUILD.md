@@ -15,6 +15,8 @@
 
 工作流会执行：
 
+工作流使用 GitHub 的 `xcode-27` macOS runner 镜像（macOS 27 + Xcode 27，对应工程需要的 iOS 27 SDK）；遇到 GitHub 托管 macOS 机器容量不足时，任务可能在排队约 15 分钟后被自动取消，需要重新触发。
+
 - 拉取 TagLib 子模块
 - `npm ci`
 - 在 `ios/` 执行 `pod install`
