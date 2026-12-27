@@ -19,8 +19,8 @@ jobs:
   build:
     name: Build iOS unsigned IPA
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
-    # 工程按 iOS 27 SDK 编译，需要 Xcode 27 runner 镜像（macOS 27 / arm64）
-    runs-on: xcode-27
+    # 使用 Intel 池的 macOS 26 runner；如果工程需要 iOS 27 SDK 而该镜像默认 Xcode 不满足，再切回 xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 90
 
     steps:
