@@ -1,0 +1,65 @@
+name: Build iOS
+
+run-name: 构建 iOS 未签名 IPA · ${{ github.ref_name }}
+
+# 在 GitHub 的 macOS runner 上编译未签名的 Release IPA，作为 Artifact 保存 30 天。
+# 产物不绑定签名证书，下载后可在 iPhone 上用 SideInstaller / SideStore 以个人 Apple ID 签名安装。
+# 只允许仓库拥有者手动触发；不会发布 Release，也不会上传任何证书或账号。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build iOS unsigned IPA
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: macos-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          # TagLibEngine 是本地 Pod，依赖 cpp/taglib-engine/third_party/taglib 子模块
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          if ! command -v pod >/dev/null 2>&1; then
+            sudo gem install cocoapods -v 1.17.0 --no-document
+          fi
+          pod --version
+          pod install
+
+      - name: Build unsigned IPA
+        run: bash scripts/build-ios-ipa.sh
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: musicfree-ios-unsigned
+          path: |
+            build/ios/dist/*.ipa
+            build/ios/dist/SHA256SUMS.txt
+          retention-days: 30
+          if-no-files-found: error
